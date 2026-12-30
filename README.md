@@ -1,10 +1,14 @@
 # Google ADK, Step by Step
 
-[Companion repository](https://github.com/airplanecraft/books-google-adk) for the first edition, December 2026. The 16 Python labs use Google ADK 2.17.1, synthetic cases and scripted responses. No live model, account or API key is required.
+[Companion repository](https://github.com/airplanecraft/books-google-adk) for the first edition, December 2026. The 16 Python labs use Google ADK 2.17.1, synthetic cases and scripted responses. The core labs require no live model, account or API key.
 
-[Download the first edition](https://github.com/airplanecraft/books-google-adk/archive/refs/tags/v2026.12.zip) or clone this repository. Extract the ZIP and open the folder containing `lab.py`. You can rename it `packet-lab` to match the book. For the sample chapters, start with Chapter 1, then try 5, 9 and 11.
+[Download the first edition](https://github.com/airplanecraft/books-google-adk/archive/refs/tags/v2026.12.1.zip) or clone this repository. Extract the ZIP and open the folder containing `lab.py`. You can rename it `packet-lab` to match the book. For the sample chapters, start with Chapter 1, then try 5, 9 and 11.
 
 The code uses the [MIT license](LICENSE). See [corrections](ERRATA.md) or [report an issue](https://github.com/airplanecraft/books-google-adk/issues).
+
+## Optional Live Gemini Lab
+
+[Try the Chapter 4–7 probes](live/README.md) after installation. You can inspect recorded outputs offline. Only the explicit `--live` mode sends synthetic inputs to Google and requires your own API key. Charges may apply.
 
 ## Quick start
 

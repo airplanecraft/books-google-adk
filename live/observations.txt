@@ -1,0 +1,9 @@
+{"chapter": "04", "case": "P07", "calls": [], "replies": [], "author": "intake", "text": "received P07", "passed": true}
+{"chapter": "04", "case": "P8", "calls": [], "replies": [], "author": "intake", "text": "received P8", "passed": true}
+{"chapter": "05", "case": "P7", "calls": [["lookup", {"code": "P7"}]], "replies": [{"status": "available", "quantity": 0}], "author": "intake", "text": "available 0", "passed": true}
+{"chapter": "05", "case": "P8", "calls": [["lookup", {"code": "P8"}]], "replies": [{"status": "missing"}], "author": "intake", "text": "missing", "passed": true}
+{"chapter": "05", "case": "P9", "calls": [["lookup", {"code": "P9"}]], "replies": [{"status": "unavailable"}], "author": "intake", "text": "unavailable", "passed": true}
+{"chapter": "06", "case": "A", "calls": [], "replies": [], "author": "intake", "text": "{\n  \"case\": \"P7\",\n  \"revision\": 2,\n  \"value\": \"A\"\n}", "passed": true}
+{"chapter": "06", "case": "B", "calls": [], "replies": [], "author": "intake", "text": "{\n  \"case\": \"P7\",\n  \"revision\": 2,\n  \"value\": \"B\"\n}", "passed": true}
+{"chapter": "07", "case": "consult", "calls": [["desk", {"request": "P7 revision=1 form=A invoice=B"}]], "replies": [{"result": "conflict"}], "author": "intake", "text": "conflict", "passed": true}
+{"chapter": "07", "case": "transfer", "calls": [["transfer_to_agent", {"agent_name": "desk"}]], "replies": [{"result": null}], "author": "desk", "text": "conflict", "passed": true}
