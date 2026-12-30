@@ -1,0 +1,8 @@
+{
+  "packet": "P7",
+  "expected": {"A": 4, "B": 9},
+  "reads": {
+    "A": {"source": "A", "packet": "P7", "revision": 4, "units": 12},
+    "B": {"source": "B", "packet": "P7", "revision": 9, "units": 12}
+  }
+}

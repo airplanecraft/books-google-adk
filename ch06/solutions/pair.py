@@ -1,20 +1,15 @@
-"""Reject a pair assembled from different revisions or one source.
-Book: Chapter 6, section 6.3
+"""Compare an absent packet under two selections.
+Book: Chapter 6, section 6.4
 Run: python ch06/solutions/pair.py
 """
+import asyncio
 from pathlib import Path
-from runpy import run_path
+import sys
 
-lab = run_path(str(Path(__file__).resolve().parents[1] / "start.py"))
-def record(source, revision):
-    data = lab["candidate"]("P31", source, revision, '{"device":"A"}')
-    return lab["Evidence"].model_validate(data)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from start import observe
 
-for source, revision, expected in [
-    ("invoice", 2, "incomplete"),
-    ("form", 1, "incomplete"),
-    ("invoice", 1, "awaiting review"),
-]:
-    result = lab["compare"]("P31", 1, [record("form", 1), record(source, revision)])
-    assert result == expected
-    print("P31 r1 form with", source, f"r{revision}:", result)
+for selected in ("P7", "P8"):
+    rows = asyncio.run(observe(selected, "P8"))
+    print(*rows, sep="\n")
+print("Neither response supplies a quantity.")

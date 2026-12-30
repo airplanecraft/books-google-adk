@@ -1,9 +1,12 @@
-# Pause a Workflow for Human Review
+# Audit recorded Gemini calls offline
 
-From the package root, run `.venv/bin/python lab.py start 10 --work try10`, then `.venv/bin/python lab.py demo try10`. Run the editable copy with `.venv/bin/python lab.py run try10 --code P7` and compare the saved rows with `.venv/bin/python lab.py check try10`. On Windows use `.\.venv\Scripts\python.exe`. Each demo or run opens a fresh in-memory desk. A pending request survives between the two turns inside that process.
+From the companion root run `python lab.py start 10 --work try10`, then
+`python lab.py check try10 --entry` and `python lab.py demo try10`.
+Use the interpreter set up in Section 1.2. The starter includes a byte-for-byte
+copy of the first-edition live/observations.txt under observations.json.
+Each line is a JSON object. The compare action uses the bundled Chapter 5
+scripted stock model in stock_fixture.py through ADK. The cut action edits an in-memory copy.
 
-review.py contains Listings 10.1, 10.2 and 10.3.
-
-Edit the choices in `work/try10/task.py`. Use `None` for silence, `"hold"` for refusal and `"accept"` for agreement. Check grades the original assignment. Its mismatch after a deliberate refusal is expected.
-
-From the package root, run `.venv/bin/python ch10/solutions/refusal.py` and `.venv/bin/python ch10/solutions/pairs.py` to compare your answers. The first file also supplies the editable copy used to record the refusal. The second changes the cases and revision.
+- start.py · Listing 10.1, reads one observation per line.
+- start.py · Listing 10.2, distinguishes a missing response from a null field.
+- Run either exercise solution directly from the companion root.

@@ -1,88 +1,86 @@
-"""Recover a packet after its invoice branch stops responding.
-Book: Chapter 12, section 12.1
-Run: python lab.py run try12 --code P7
+"""Collect source reads using dynamic ADK children.
+Book: Chapter 12, section 12.2
+Run: python lab.py run try12
 """
 import asyncio
+import json
+from pathlib import Path
 
-from runner import run_local
+from google.adk import Context, Event, Runner, Workflow
+from google.adk.workflow import node
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+
+from merge import combine
 
 
-async def read(code, revision, source, blocked=False):
-    if blocked:
-        await asyncio.Event().wait()
-    if code == "P9" and source == "invoice":
-        return "missing"
-    return "B" if revision == 1 and source == "invoice" else "A"
+async def collect(action: str) -> list[str]:
+    packet = json.loads(Path("slips.json").read_text())
+    slots = list(packet["expected"])
+    order = list(reversed(slots)) if action == "reverse" else slots
+    pending = set(slots)
+    started = asyncio.Event()
+    released = {slot: asyncio.Event() for slot in slots}
+    rows = []
+    results = {}
 
+    # region: read
+    async def read(node_input: str) -> dict:
+        slot = node_input
+        pending.remove(slot)
+        rows.append("start " + slot)
+        if not pending:
+            started.set()
+        if action != "serial":
+            await started.wait()
+            index = order.index(slot)
+            if index:
+                await released[order[index - 1]].wait()
+        try:
+            if action == "timeout" and slot == "B":
+                await asyncio.wait_for(asyncio.Event().wait(), 0.02)
+            reply = packet["reads"].get(slot, {"error": "no-response"})
+        except TimeoutError:
+            reply = {"error": "timeout"}
+        rows.append("finish " + slot)
+        released[slot].set()
+        return {"reply": reply}
+    # endregion
 
-# region: bounded
-async def attempt(code, revision, source, number, blocked, log):
+    # region: children
+    @node(rerun_on_resume=True)
+    async def dispatch(ctx: Context):
+        async def collect_one(slot: str):
+            result = await ctx.run_node(read, slot, run_id=slot)
+            results[slot] = result["reply"]
+
+        if action == "serial":
+            for slot in slots:
+                await collect_one(slot)
+        else:
+            async with asyncio.TaskGroup() as group:
+                for slot in slots:
+                    group.create_task(collect_one(slot))
+        for line in combine(packet, results):
+            yield Event(message=line)
+    # endregion
+
+    workflow = Workflow(name="checks", edges=[("START", dispatch)])
+    sessions = InMemorySessionService()
+    runner = Runner(node=workflow, app_name="lab", session_service=sessions)
     try:
-        async with asyncio.timeout(0.01):
-            value = await read(code, revision, source, blocked)
-    except TimeoutError:
-        value = "timeout"
-    log.append(f"r{revision} {source} attempt={number} {value}")
-    return value
-# endregion
+        session = await sessions.create_session(app_name="lab", user_id="reader")
+        message = types.Content(role="user", parts=[types.Part(text=action)])
+        async for event in runner.run_async(user_id="reader", session_id=session.id,
+                                            new_message=message):
+            if event.content:
+                rows.extend(p.text for p in event.content.parts or [] if p.text)
+    finally:
+        await runner.close()
+    return rows
 
 
-# region: stop
-async def stop_probe():
-    entered = asyncio.Event()
-
-    async def pending():
-        entered.set()
-        await asyncio.Event().wait()
-
-    task = asyncio.create_task(pending())
-    await entered.wait()
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        return "probe cancelled"
-    return "probe completed"
-# endregion
-
-
-# region: select
-def plan(previous, current, rows):
-    sources = ("form", "invoice")
-    if previous != current:
-        return {}, sources
-    kept = {key: value for key, value in rows.items() if value != "timeout"}
-    return kept, [source for source in sources if source not in kept]
-# endregion
-
-
-async def recover(code):
-    log = [f"case {code}"]
-    sources = ("form", "invoice")
-    results = await asyncio.gather(
-        attempt(code, 1, "form", 1, False, log),
-        attempt(code, 1, "invoice", 1, True, log),
-    )
-    original = dict(zip(sources, results))
-    log.append(await stop_probe())
-    revision = 2 if code == "P8" else 1
-    rows, wanted = plan(1, revision, original)
-    log.append(f"r{revision} reuse={','.join(rows) or 'none'}")
-    for source in wanted:
-        number = 2 if revision == 1 else 1
-        rows[source] = await attempt(
-            code, revision, source, number, code == "P10", log
-        )
-    if "timeout" in rows.values():
-        route = "fault"
-    elif "missing" in rows.values():
-        route = "incomplete"
-    elif rows["form"] != rows["invoice"]:
-        route = "review"
-    else:
-        route = "await_signature"
-    return [*log, f"r{revision} route={route}"]
-
-
-def execute(code: str) -> list[str]:
-    return asyncio.run(run_local(recover, code))
+def execute(action: str) -> list[str]:
+    if action not in {"baseline", "demo", "serial", "reverse", "timeout"}:
+        raise ValueError("Choose baseline, serial, reverse or timeout.")
+    return asyncio.run(collect(action))

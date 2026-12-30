@@ -1,7 +1,3 @@
-# Corrections
+# Second edition
 
-## First edition, December 2026 (v2026.12)
-
-No corrections listed for this edition yet.
-
-[Report a correction](https://github.com/airplanecraft/books-google-adk/issues). Include the edition, chapter, page or section, file, command, and expected and observed results. Use only the fictional cases from the book. Remove personal information, local paths and credentials.
+Use the included ZIP with the second edition. To report a problem, include the chapter, section, operating system, output of the doctor command and a fictional example in a [repository issue](https://github.com/airplanecraft/books-google-adk/issues). Omit personal information.

@@ -1,19 +1,12 @@
-# Recover from Partial Failure
+# Run Parallel Checks with Dynamic Workflows
 
-From the code package root, run the following commands.
+From the companion root run `python lab.py start 12 --work try12`, then `python lab.py run try12 --action reverse` and `python lab.py check try12`. Look for B finishing first, followed by A and B slot rows and `route ready`.
 
-```bash
-.venv/bin/python lab.py start 12 --work try12
-.venv/bin/python lab.py demo try12
-.venv/bin/python lab.py run try12 --code P7
-.venv/bin/python lab.py check try12
-```
+| File | Listing | Purpose |
+|---|---|---|
+| start.py | 12.1, 12.2 | Schedule ADK children and gate local reads |
+| merge.py | 12.3 | Check source identity and merge slot records |
+| slips.json | | Original P7 requests and synthetic replies |
+| verify.py | | Check the saved schedule, evidence and route |
 
-On Windows use `.\.venv\Scripts\python.exe`. Edit `work/try12/task.py`.
-P8 changes revision, P9 returns a missing invoice, and P10 exhausts its read budget.
-
-start.py contains Listings 12.1, 12.2 and 12.3.
-
-The changed working copies in `solutions/completed.py` and `solutions/mixed.py`
-are the two deliberately incorrect experiments. Copy one over your own
-`work/try12/task.py` to repeat its run. Copy `ch12/start.py` there to restore it.
+Exercises use `solutions/third.py` and `solutions/absence.py`, each taking the name of a fresh chapter 12 workspace. Use `solutions/change.py` to make a single change as shown in the chapter.

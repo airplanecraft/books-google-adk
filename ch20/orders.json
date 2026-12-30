@@ -1,0 +1,340 @@
+{
+  "orders": {
+    "baseline": {
+      "id": "PO-BASELINE",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "partial": {
+      "id": "PO-PARTIAL",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "replay": {
+      "id": "PO-REPLAY",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "reverse": {
+      "id": "PO-REVERSE",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "wrong": {
+      "id": "PO-WRONG",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "missing": {
+      "id": "PO-MISSING",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12
+      }
+    },
+    "conflict": {
+      "id": "PO-CONFLICT",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "excess": {
+      "id": "PO-EXCESS",
+      "revision": 1,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "nut": 12,
+        "clip": 6
+      }
+    },
+    "revised": {
+      "id": "PO-PARTIAL",
+      "revision": 2,
+      "product": "clip",
+      "ordered": 9,
+      "rates": {
+        "clip": 6
+      }
+    },
+    "blind": {
+      "id": "PO-K27",
+      "revision": 4,
+      "product": "sleeve",
+      "ordered": 17,
+      "rates": {
+        "sleeve": 7,
+        "ring": 5
+      }
+    }
+  },
+  "events": {
+    "baseline-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "partial-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "partial-1": {
+      "kind": "arrive",
+      "batch": "B",
+      "revision": 1,
+      "product": "clip",
+      "unit": "each",
+      "count": 3
+    },
+    "replay-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "replay-1": {
+      "kind": "arrive",
+      "batch": "B",
+      "revision": 1,
+      "product": "clip",
+      "unit": "each",
+      "count": 3
+    },
+    "replay-2": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "reverse-0": {
+      "kind": "withdraw",
+      "batch": "A",
+      "revision": 1
+    },
+    "reverse-1": {
+      "kind": "arrive",
+      "batch": "B",
+      "revision": 1,
+      "product": "clip",
+      "unit": "each",
+      "count": 3
+    },
+    "reverse-2": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "wrong-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "nut",
+      "unit": "case",
+      "count": 1
+    },
+    "missing-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "conflict-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "conflict-1": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 2
+    },
+    "excess-0": {
+      "kind": "arrive",
+      "batch": "A",
+      "revision": 1,
+      "product": "clip",
+      "unit": "case",
+      "count": 1
+    },
+    "excess-1": {
+      "kind": "arrive",
+      "batch": "B",
+      "revision": 1,
+      "product": "clip",
+      "unit": "each",
+      "count": 3
+    },
+    "excess-2": {
+      "kind": "arrive",
+      "batch": "C",
+      "revision": 1,
+      "product": "clip",
+      "unit": "each",
+      "count": 1
+    },
+    "revised-0": {
+      "kind": "arrive",
+      "batch": "B",
+      "revision": 2,
+      "product": "clip",
+      "unit": "each",
+      "count": 3
+    },
+    "blind-0": {
+      "kind": "withdraw",
+      "batch": "M",
+      "revision": 4
+    },
+    "blind-1": {
+      "kind": "arrive",
+      "batch": "N",
+      "revision": 4,
+      "product": "sleeve",
+      "unit": "case",
+      "count": 2
+    },
+    "blind-2": {
+      "kind": "arrive",
+      "batch": "M",
+      "revision": 4,
+      "product": "sleeve",
+      "unit": "each",
+      "count": 9
+    },
+    "blind-3": {
+      "kind": "arrive",
+      "batch": "P",
+      "revision": 4,
+      "product": "sleeve",
+      "unit": "each",
+      "count": 3
+    }
+  },
+  "baseline": {
+    "order": "baseline",
+    "events": [
+      "baseline-0"
+    ]
+  },
+  "partial": {
+    "order": "partial",
+    "events": [
+      "partial-0",
+      "partial-1"
+    ]
+  },
+  "replay": {
+    "order": "partial",
+    "events": [
+      "replay-0",
+      "replay-1",
+      "replay-2"
+    ]
+  },
+  "reverse": {
+    "order": "reverse",
+    "events": [
+      "reverse-0",
+      "reverse-1",
+      "reverse-2"
+    ]
+  },
+  "wrong": {
+    "order": "wrong",
+    "events": [
+      "wrong-0"
+    ]
+  },
+  "missing": {
+    "order": "missing",
+    "events": [
+      "missing-0"
+    ]
+  },
+  "conflict": {
+    "order": "conflict",
+    "events": [
+      "conflict-0",
+      "conflict-1"
+    ]
+  },
+  "excess": {
+    "order": "excess",
+    "events": [
+      "excess-0",
+      "excess-1",
+      "excess-2"
+    ]
+  },
+  "revised": {
+    "order": "revised",
+    "events": [
+      "partial-0",
+      "revised-0"
+    ]
+  },
+  "blind": {
+    "order": "blind",
+    "events": [
+      "blind-0",
+      "blind-1",
+      "blind-2",
+      "blind-3",
+      "blind-1",
+      "partial-0"
+    ]
+  }
+}

@@ -1,9 +1,10 @@
 """Trace one local stock lookup.
 Book: Chapter 5, section 5.1
-Run: python lab.py run try05 --code P7
+Run: python lab.py run try05 --action baseline
 """
 import asyncio
 import json
+from typing import Any
 
 from google.adk import Runner
 from google.adk.agents import LlmAgent
@@ -18,6 +19,9 @@ from google.genai import types
 stock_rows = {"P7": 0, "P12": 4}
 
 
+counts = {"calls": 0, "body": 0, "reads": 0}
+
+
 class SourceDown(Exception):
     """The fixture could not read its inventory source."""
 
@@ -26,6 +30,7 @@ def stock(code: str) -> dict:
     """Read stock for one packet code."""
     if code == "P9":
         raise SourceDown("inventory offline")
+    counts["reads"] += 1
     if code in stock_rows:
         return {"status": "available", "quantity": stock_rows[code]}
     return {"status": "missing"}
@@ -35,6 +40,9 @@ def stock(code: str) -> dict:
 # region: lookup
 def lookup(code: str) -> dict:
     """Look up the inventory record for a packet code."""
+    counts["body"] += 1
+    if not isinstance(code, str):
+        return {"status": "invalid"}
     try:
         return stock(code)
     except SourceDown:
@@ -44,7 +52,7 @@ def lookup(code: str) -> dict:
 
 class Script(BaseLlm):
     tool_name: str
-    code: str
+    code: Any
 
     async def generate_content_async(self, llm_request, stream=False):
         replies = [p.function_response for c in llm_request.contents
@@ -57,7 +65,7 @@ class Script(BaseLlm):
         yield LlmResponse(content=types.Content(role="model", parts=[part]))
 
 
-async def collect(code: str) -> list[str]:
+async def collect(code: str | int) -> list[str]:
     # region: register
     tool = FunctionTool(func=lookup)
     model = Script(model="local", tool_name=tool.name, code=code)
@@ -68,13 +76,14 @@ async def collect(code: str) -> list[str]:
     rows = []
     try:
         session = await sessions.create_session(app_name="lab", user_id="reader")
-        message = types.Content(role="user", parts=[types.Part(text=code)])
+        message = types.Content(role="user", parts=[types.Part(text=str(code))])
         # region: events
         events = runner.run_async(user_id="reader", session_id=session.id,
                                   new_message=message)
         async for event in events:
             for call in event.get_function_calls():
-                rows.append(f"call {call.name} code={call.args['code']}")
+                counts["calls"] += 1
+                rows.append(f"call {call.name} code={call.args['code']!r}")
             for reply in event.get_function_responses():
                 data = json.dumps(reply.response, sort_keys=True)
                 rows.append(f"result {reply.name} {data}")
@@ -88,8 +97,14 @@ async def collect(code: str) -> list[str]:
         raise
     finally:
         await runner.close()
+    rows.append("counts " + " ".join(f"{k}={v}" for k, v in counts.items()))
     return rows
 
 
-def execute(code: str) -> list[str]:
-    return asyncio.run(collect(code))
+def execute(action: str) -> list[str]:
+    cases = {"demo": "P7", "baseline": "P7", "missing": "P8",
+             "offline": "P9", "wrong-type": 7, "positive": "P12"}
+    if action not in cases:
+        raise ValueError(f"Choose an action from {list(cases)}")
+    counts.update(calls=0, body=0, reads=0)
+    return asyncio.run(collect(cases[action]))

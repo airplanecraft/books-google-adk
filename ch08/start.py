@@ -1,99 +1,68 @@
-"""Choose a terminal node using evidence from two serial reads.
-Book: Chapter 8, section 8.1
-Run: python lab.py run try08 --code P7
+"""Recover a packet attachment by its review index.
+Book: Chapter 8, section 8.2
+Run: python lab.py run try08
 """
 import asyncio
 import json
-from collections.abc import Iterator
+from pathlib import Path
 
-from google.adk import Event, Runner, Workflow
-from google.adk.sessions import InMemorySessionService
+from google.adk.artifacts import InMemoryArtifactService
 from google.genai import types
 
-from packet import SourceDown, read, revision
 
-# region: inputs
-sources = ("form", "invoice")
-offline_for = {"P10": "invoice"}
-
-
-def load(code: str, rows: list[str]) -> dict:
-    records = []
-    for source in sources:
-        rows.append(f"call {source}")
-        item = read(code, source, offline_for.get(code, ""))
-        if item is None:
-            rows.append(f"returned {source} absent")
-        else:
-            records.append(item)
-            rows.append(f"returned {source} r{item['revision']}"
-                        f" {item['value']}")
-    return {"case": code, "revision": revision(code), "items": records}
+# region: save
+async def file_packet(service, scope, packet):
+    index = {}
+    rows = []
+    for entry in packet:
+        revision = entry["revision"]
+        part = types.Part(text=entry["text"])
+        version = await service.save_artifact(
+            **scope, artifact=part)
+        index[revision] = version
+        rows.append(f"filed r{revision} -> v{version}")
+    return index, rows
 # endregion
 
 
-# region: decision
-def decide(node_input: str) -> Iterator[Event]:
-    packet = json.loads(node_input)
-    current = {r["source"]: r["value"] for r in packet["items"]
-               if r["case"] == packet["case"]
-               and r["revision"] == packet["revision"]}
-    if set(current) != set(sources):
-        route = "incomplete"
-    elif current["form"] != current["invoice"]:
-        route = "review"
+# region: read
+async def inspect(service, scope, version):
+    part = await service.load_artifact(
+        **scope, version=version)
+    return "absent" if part is None else part.text
+# endregion
+
+
+async def collect(action):
+    packet = json.loads(Path("packet.json").read_text())
+    scope = dict(app_name="desk", user_id="blue",
+                 session_id="P7", filename="slip.txt")
+    service = InMemoryArtifactService()
+    index, rows = await file_packet(service, scope, packet)
+    requested = packet[0]["revision"]
+    version = index[requested]
+    if action == "guess":
+        version = requested
+    if action in {"demo", "baseline", "guess"}:
+        text = await inspect(service, scope, version)
+        rows.append(f"review r{requested} v{version}: {text}")
+        latest = await service.load_artifact(**scope)
+        rows.append(f"latest: {latest.text}")
+    elif action == "controls":
+        # region: controls
+        other = {**scope, "user_id": "red"}
+        foreign = await inspect(service, other, version)
+        fresh = InMemoryArtifactService()
+        blank = await inspect(fresh, scope, version)
+        control = await inspect(service, scope, version)
+        # endregion
+        rows += [f"original service, red: {foreign}",
+                 f"fresh service, blue: {blank}",
+                 f"original service, blue: {control}"]
     else:
-        route = "await_signature"
-    yield Event(route=route, message=f"route {route}")
-# endregion
-
-
-# region: edges
-def request_copy() -> Iterator[Event]:
-    yield Event(message="end request_copy")
-
-
-def compare_originals() -> Iterator[Event]:
-    yield Event(message="end compare_originals")
-
-
-def request_signature() -> Iterator[Event]:
-    yield Event(message="end request_signature")
-
-
-workflow = Workflow(name="packet_graph", edges=[
-    ("START", decide),
-    (decide, {"incomplete": request_copy,
-              "review": compare_originals,
-              "await_signature": request_signature}),
-])
-# endregion
-
-
-async def traverse(packet: dict, rows: list[str]) -> None:
-    sessions = InMemorySessionService()
-    runner = Runner(node=workflow, app_name="lab", session_service=sessions)
-    try:
-        session = await sessions.create_session(app_name="lab", user_id="reader")
-        message = types.Content(role="user", parts=[
-            types.Part(text=json.dumps(packet))])
-        async for event in runner.run_async(
-            user_id="reader", session_id=session.id, new_message=message
-        ):
-            if event.content:
-                rows.extend(p.text for p in event.content.parts or [] if p.text)
-    finally:
-        await runner.close()
-
-
-# region: boundary
-def execute(code: str) -> list[str]:
-    rows = [f"case {code} target r{revision(code)}"]
-    try:
-        packet = load(code, rows)
-    except SourceDown as error:
-        rows.append(f"fault unfinished {error}")
-        return rows
-    asyncio.run(traverse(packet, rows))
+        raise ValueError(f"Unknown action {action!r}")
     return rows
-# endregion
+
+
+def execute(action: str) -> list[str]:
+    return asyncio.run(collect(action))

@@ -1,63 +1,51 @@
-"""Compare a packet's last observed status with its current record.
+"""Compare follow-up requests at different conversation addresses.
 Book: Chapter 3, section 3.1
-Run: python lab.py run try03 --code P7
+Run: python lab.py run try03
 """
 import asyncio
-
-from google.adk.events import Event, EventActions
-from google.adk.sessions import InMemorySessionService
+from desk import address, create, open_desk, turn
 
 
-# region: address
-def address(user, name):
-    return dict(app_name="intake", user_id=user, session_id=name)
+async def compare(action):
+    if action not in {"demo", "baseline", "new", "isolate", "restart",
+                      "reverse", "alternate"}:
+        raise ValueError("Unknown action for chapter 3.")
+    service, runner = open_desk()
+    rows = []
+    first, other = ("second", "reader") if action == "reverse" else ("reader", "second")
+    packet = "P12" if action == "alternate" else "P7"
+    try:
+        await create(service, first, "morning")
+        rows += await turn(runner, first, "morning", packet)
+        if action == "demo":
+            return rows
+        saved = await service.get_session(**address(first, "morning"))
+        rows.append(f"saved last_seen={saved.state['last_seen']}")
+        rows += await turn(runner, first, "morning", "recall")
+        if action == "new":
+            await create(service, first, "afternoon")
+            rows += await turn(runner, first, "afternoon", "recall")
+        if action in {"isolate", "reverse"}:
+            await create(service, other, "morning")
+            rows += await turn(runner, other, "morning", "recall")
+            rows += await turn(runner, other, "morning", packet)
+            rows += await turn(runner, other, "morning", "P12")
+            rows += await turn(runner, first, "morning", "recall")
+    finally:
+        await runner.close()
 
-
-async def recall(service, key):
-    session = await service.get_session(**key)
-    return session.state.get("last_seen", "empty")
-# endregion
-
-
-# region: observe
-async def observe(service, key, registry, code, turn):
-    status = registry.get(code, "missing")
-    observation = f"{code} {status}"
-    event = Event(
-        author="desk",
-        invocation_id=turn,
-        actions=EventActions(state_delta={"last_seen": observation}),
-    )
-    session = await service.get_session(**key)
-    await service.append_event(session=session, event=event)
-    return observation
-# endregion
-
-
-async def compare(code):
-    # region: create
-    service = InMemorySessionService()
-    first = address("ada", "morning")
-    second = address("ada", "afternoon")
-    other = address("ben", "morning")
-    for key in (first, second, other):
-        await service.create_session(**key)
-    # endregion
-    registry = {"P7": "filed", "P12": "filed"}
-    result = await observe(service, first, registry, code, "turn1")
-    rows = [f"turn 1 lookup: {result}"]
-    rows.append(f"turn 2 recall: {await recall(service, first)}")
-    rows.append(f"new session: {await recall(service, second)}")
-    rows.append(f"other user: {await recall(service, other)}")
-    # region: refresh
-    registry[code] = "revised"
-    rows.append(f"source now: {code} {registry[code]}")
-    rows.append(f"before lookup: {await recall(service, first)}")
-    await observe(service, first, registry, code, "turn3")
-    rows.append(f"after lookup: {await recall(service, first)}")
-    # endregion
+    if action == "restart":
+        service, runner = open_desk()
+        try:
+            prior = await service.get_session(**address(first, "morning"))
+            rows.append(f"fresh service: session {'absent' if prior is None else 'present'}")
+            await create(service, first, "morning")
+            rows += await turn(runner, first, "morning", "recall")
+            rows += await turn(runner, first, "morning", packet)
+        finally:
+            await runner.close()
     return rows
 
 
-def execute(code: str) -> list[str]:
-    return asyncio.run(compare(code))
+def execute(action: str) -> list[str]:
+    return asyncio.run(compare(action))

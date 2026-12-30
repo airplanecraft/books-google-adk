@@ -1,16 +1,13 @@
-# Chapter 9 · Parallel checks
+# Compare two routes
 
-From the folder containing lab.py, use the Python installed in Chapter 1.
+From the companion directory run `python lab.py start 09 --work try09`, then `python lab.py run try09`. Actions are baseline, transfer, closed and consult-closed. The fixed model in offline.py reads the delivered labels without contacting a service. ADK diagnostics go to stderr.
 
-    .venv/bin/python lab.py start 09 --work try09
-    .venv/bin/python lab.py demo try09
-    .venv/bin/python lab.py run try09 --code P7
-    .venv/bin/python lab.py check try09
+Solutions accept a chapter workspace path as their only argument and leave the workspace unchanged.
 
-start.py contains Listings 9.1 and 9.2.
+| Listing | File | Purpose |
+|---|---|---|
+| 9.1 | start.py | Register desk on each route. |
+| 9.2 | start.py | Identify the final author. |
 
-Use P8 for duplicate forms, P9 for an old invoice, P10 for a failed invoice read and P11 for a corrected pair. Other valid codes use the first-revision conflict. Each command runs locally. On Windows substitute .\.venv\Scripts\python.exe for .venv/bin/python.
-
-    .venv/bin/python ch09/solutions/copies.py
-    .venv/bin/python ch09/solutions/dispatch.py
-    .venv/bin/python ch09/solutions/lost.py
+- start.py · Listing 9.1 · register the specialist.
+- start.py · Listing 9.2 · collect the final author.

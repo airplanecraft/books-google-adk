@@ -1,78 +1,99 @@
-"""Read, validate and compare two local packet documents.
+"""Measure access decisions around a local inventory read.
 Book: Chapter 6, section 6.1
-Run: python lab.py run try06 --code P7
+Run: python lab.py run try06
 """
+import asyncio
 import json
-from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from google.adk import Runner
+from google.adk.agents import LlmAgent
+from google.adk.models.base_llm import BaseLlm
+from google.adk.models.llm_response import LlmResponse
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
 
 
-# region: candidate
-def candidate(case, source, revision, raw, key="device"):
-    fields = json.loads(raw)
-    row = dict(case=case, source=source, revision=revision, raw=raw)
-    if key in fields:
-        row["value"] = fields[key]
-    return row
+# region: ordinary
+def apply(check, selected, requested):
+    return check(selected, requested)
+
+
+def matches(selected, requested):
+    return selected == requested
 # endregion
 
 
-# region: evidence
-class Evidence(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-    case: str = Field(pattern=r"^P[0-9]+$")
-    source: Literal["form", "invoice"]
-    revision: int = Field(ge=1)
-    raw: str
-    value: Annotated[str, Field(pattern=r"\S")]
-# endregion
+class Script(BaseLlm):
+    requested: str
+
+    async def generate_content_async(self, llm_request, stream=False):
+        replied = any(p.function_response for message in llm_request.contents
+                      for p in message.parts or [])
+        part = (types.Part(text="checked") if replied else
+                types.Part.from_function_call(name="lookup",
+                                              args={"code": self.requested}))
+        yield LlmResponse(content=types.Content(role="model", parts=[part]))
 
 
-# region: compare
-def compare(case, revision, records):
-    if len(records) != 2:
-        return "incomplete"
-    if {r.source for r in records} != {"form", "invoice"}:
-        return "incomplete"
-    if any((r.case, r.revision) != (case, revision) for r in records):
-        return "incomplete"
-    if records[0].value != records[1].value:
-        return "conflict"
-    return "awaiting review"
-# endregion
+async def observe(selected, requested, direct=False):
+    inventory = {"P7": 0, "P12": 4}
+    counts = dict(calls=0, body=0, reads=0)
+    rows = [f"selected={selected} requested={requested}"]
 
+    # region: resource
+    def stock(code):
+        if code != selected:
+            return {"status": "denied"}
+        counts["reads"] += 1
+        if code in inventory:
+            return {"status": "available", "quantity": inventory[code]}
+        return {"status": "missing"}
+    # endregion
 
-# region: packet
-def review(case, revision, documents, key="device"):
-    records = []
-    rows = []
-    for source, raw in documents:
-        data = candidate(case, source, revision, raw, key)
+    def lookup(code: str) -> dict:
+        """Read stock for the selected packet."""
+        counts["body"] += 1
+        return stock(code)
+
+    # region: guard
+    def guard(tool, args, tool_context):
+        if args.get("code") != selected:
+            return {"status": "denied"}
+        return None
+    # endregion
+
+    if direct:
+        response = stock(requested)
+        rows.append("direct stock " + json.dumps(response, sort_keys=True))
+    else:
+        # region: register
+        agent = LlmAgent(name="reader", tools=[lookup],
+                         model=Script(model="local", requested=requested),
+                         before_tool_callback=guard)
+        # endregion
+        sessions = InMemorySessionService()
+        runner = Runner(node=agent, app_name="lab", session_service=sessions)
         try:
-            record = Evidence.model_validate(data)
-        except ValidationError as error:
-            issue = error.errors()[0]
-            rows.append(f"{case} r{revision} {source} rejected "
-                        f"{issue['loc'][0]} {issue['type']} raw={raw}")
-            continue
-        records.append(record)
-        rows.append(f"{case} r{revision} {source} valid "
-                    f"value={record.value} raw={record.raw}")
-    rows.append(f"{case} r{revision} {compare(case, revision, records)}")
+            session = await sessions.create_session(app_name="lab", user_id="reader")
+            message = types.Content(role="user", parts=[types.Part(text="check")])
+            async for event in runner.run_async(user_id="reader", session_id=session.id,
+                                                new_message=message):
+                for call in event.get_function_calls():
+                    counts["calls"] += 1
+                    rows.append(f"call {call.name} code={call.args['code']!r}")
+                for reply in event.get_function_responses():
+                    rows.append(f"result {reply.name} " + json.dumps(reply.response, sort_keys=True))
+        finally:
+            await runner.close()
+    rows.append("counts " + " ".join(f"{k}={v}" for k, v in counts.items()))
     return rows
-# endregion
 
 
-def execute(code: str) -> list[str]:
-    form = '{"device":"A"}'
-    invoice = '{"device":"B"}'
-    if code == "P8":
-        invoice = '{}'
-    elif code == "P9":
-        invoice = '{"device":3}'
-    elif code == "P10":
-        invoice = '{"device":""}'
-    first = [("form", form), ("invoice", invoice)]
-    second = [("form", form), ("invoice", form)]
-    return review(code, 1, first) + review(code, 2, second)
+def execute(action: str) -> list[str]:
+    cases = {"baseline": ("P7", "P7"), "demo": ("P8", "P7"),
+             "blocked": ("P8", "P7"), "missing": ("P8", "P8"),
+             "direct-block": ("P8", "P7", True), "direct-allow": ("P7", "P7", True),
+             "other-block": ("P7", "P12"), "other-allow": ("P12", "P12")}
+    if action not in cases:
+        raise ValueError(f"Choose an action from {list(cases)}")
+    return asyncio.run(observe(*cases[action]))
